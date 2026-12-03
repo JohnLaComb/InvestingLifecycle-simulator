@@ -40,6 +40,3 @@ Our 100k–200k trial runs on JST data confirm the same takeaways:
 
 - **Historical Data:** Jordà, Ò., Knoll, K., Kuvshinov, D., Schularick, M., & Taylor, A. M. (2019), *The Rate of Return on Everything, 1870–2015* — Jordà-Schularick-Taylor Macrohistory Database (Release 6, 1871–2020).
 - **Research Inspiration:** Anarkulova, A., Cederburg, S., & O'Doherty, M. S. (2025), *Beyond the Status Quo: A Critical Assessment of Lifecycle Investment Advice*.
-=======
-- **Research Inspiration:** Anarkulova, A., Cederburg, S., & O'Doherty, M. S. (2025), *Beyond the Status Quo: A Critical Assessment of Lifecycle Investment Advice*.
->>>>>>> 9442cb996e7bd87d65e1332cea13f0b65caecba7
