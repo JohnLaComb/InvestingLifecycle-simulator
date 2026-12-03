@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Interactive retirement strategy simulator powered by 149 years (1871–2020) of synchronized historical returns across 16 developed nations. Compare 100% global stocks, Target-Date Funds, and Social Security." />
+  <title>Retirement Strategy Simulator</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M12 44 L26 30 L36 36 L52 18' fill='none' stroke='%2310b981' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M42 18 H52 V28' fill='none' stroke='%2310b981' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='26' cy='30' r='3.5' fill='%233b82f6'/%3E%3Ccircle cx='36' cy='36' r='3.5' fill='%233b82f6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="topbar-brand">
+        <h1>Retirement Strategy Simulator</h1>
+      </div>
+      <div class="nav-and-status">
+        <nav class="tab-nav">
+          <button type="button" class="tab-btn active" data-tab="simulatorView">Simulator</button>
+          <button type="button" class="tab-btn" data-tab="countriesView">16-Country Data</button>
+          <button type="button" class="tab-btn" data-tab="allocationView">U.S. vs. Int'l</button>
+          <button type="button" class="tab-btn" data-tab="researchView">Research &amp; Data</button>
+          <button type="button" class="tab-btn" data-tab="takeawaysView">Key Takeaways</button>
+        </nav>
+        <div class="topbar-meta">
+          <span class="badge" id="dataStatus">Loading Historical Data...</span>
+          <button type="button" id="themeToggleBtn" class="theme-toggle-btn" title="Switch to Light mode" aria-label="Toggle theme">
+            <span class="theme-icon">☀️</span>
+            <span class="theme-text">Light</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== PAGE 1: SIMULATOR ==================== -->
+  <div id="simulatorView" class="view-section">
+    <!-- BEGINNER EXPLAINER BANNER -->
+    <section class="container intro-grid">
+      <div class="intro-card">
+        <h3>Why 100% Global Stocks?</h3>
+        <p>
+          Modern lifecycle research shows owning a mix of <strong>U.S. + International stocks</strong> for life maximizes growth and protects you if any single country struggles for a decade.
+        </p>
+      </div>
+      <div class="intro-card">
+        <h3>Why Target-Date Funds Underperform</h3>
+        <p>
+          Vanguard &amp; Fidelity TDFs shift from 90% stocks down to 50% at retirement and 30% in late retirement. Shifting 50%–70% into bonds right when your nest egg is largest severely blunts lifetime compounding.
+        </p>
+      </div>
+      <div class="intro-card">
+        <h3>How Social Security Fits In</h3>
+        <p>
+          Social Security pays a guaranteed check for life (helping lower earners most), but only counts your <strong>top 35 working years</strong> and faces a projected <strong>22% cut after 2032</strong> (Uses 2026 SS numbers).
+        </p>
+      </div>
+    </section>
+
+    <main class="container main-grid">
+      <!-- LEFT SIDEBAR: CONTROLS -->
+      <aside class="controls-panel card" id="controlsPanel">
+        <h2>1. Your Career &amp; Savings</h2>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="incomeInput">Annual Income (Before Tax)</label>
+            <div class="inline-money-wrap" title="Enter any annual income or drag the slider below">
+              <span class="inline-money-prefix">$</span>
+              <input type="number" id="incomeInput" class="inline-money-input" min="0" max="5000000" step="1000" value="64000" aria-label="Annual Income in Dollars" />
+            </div>
+          </div>
+          <input type="range" id="income" min="20000" max="184500" step="2000" value="64000" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="contribRate">Savings Rate &amp; Yearly Total</label>
+            <span class="val" id="contribRateVal">8% ($5,120/yr)</span>
+          </div>
+          <input type="range" id="contribRate" min="1" max="30" step="1" value="8" />
+          <p class="helper-text">Includes any employer contributions. Applied equally to both your mix and the Target-Date benchmark.</p>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="startAge">Full-Time Start Age</label>
+            <span class="val" id="startAgeVal">25</span>
+          </div>
+          <input type="range" id="startAge" min="18" max="40" step="1" value="25" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="retireAge">Retirement Age</label>
+            <span class="val" id="retireAgeVal">67</span>
+          </div>
+          <input type="range" id="retireAge" min="50" max="70" step="1" value="67" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="claimAge">Social Security Start Age</label>
+            <span class="val" id="claimAgeVal">67 (Full Benefit)</span>
+          </div>
+          <input type="range" id="claimAge" min="62" max="70" step="1" value="67" />
+        </div>
+
+        <label class="toggle-row" for="ssCutToggle" style="margin-top: 0.75rem; margin-bottom: 0.35rem;">
+          <input type="checkbox" id="ssCutToggle" checked />
+          <span>Include Expected 22% Social Security Cut (Post-2032)</span>
+        </label>
+
+        <hr />
+        <h2>2. Your Investment Mix</h2>
+
+        <div class="preset-row">
+          <button type="button" class="preset-btn active" data-us="60" data-bond="0">100% Global Stocks</button>
+          <button type="button" class="preset-btn" data-us="100" data-bond="40">60/40 Mix</button>
+          <button type="button" class="preset-btn" data-us="100" data-bond="0">100% U.S.</button>
+          <button type="button" class="preset-btn" data-us="100" data-bond="100">100% Bonds</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="usWeight">U.S. Market vs. International</label>
+            <span class="val" id="usWeightVal">60% U.S. / 40% Int'l</span>
+          </div>
+          <input type="range" id="usWeight" min="0" max="100" step="5" value="60" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="bondWeight">Bonds Share (0% = All Stocks)</label>
+            <span class="val" id="bondWeightVal">0% Bonds</span>
+          </div>
+          <input type="range" id="bondWeight" min="0" max="100" step="5" value="0" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="wdRate">Yearly Retirement Spending Rate</label>
+            <span class="val" id="wdRateVal">4.0%</span>
+          </div>
+          <input type="range" id="wdRate" min="2.5" max="6.0" step="0.1" value="4.0" />
+          <p class="helper-text">4% is the classic rule of thumb for withdrawing from your nest egg each year.</p>
+        </div>
+      </aside>
+
+      <!-- RIGHT CONTENT ROW 1: KPIS & 4-STRATEGY COMPARISON -->
+      <section class="results-top-area" id="resultsArea">
+        <!-- KPI SUMMARY CARDS -->
+        <div class="kpi-grid">
+          <div class="kpi-card highlight">
+            <span class="kpi-label">Your Strategy + SS</span>
+            <strong class="kpi-value" id="kpiSit1">--/yr</strong>
+            <span class="kpi-sub" id="kpiSit1Sub">Replaces --% of income</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Target-Date Fund + SS</span>
+            <strong class="kpi-value" id="kpiSit2">--/yr</strong>
+            <span class="kpi-sub muted-sub" id="kpiSit2Sub">Difference: --</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Your Money Lasts</span>
+            <strong class="kpi-value" id="kpiSuccessCustom">--%</strong>
+            <span class="kpi-sub" id="kpiSuccessCustomSub">of 10,000 synced timelines</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Target-Date Money Lasts</span>
+            <strong class="kpi-value" id="kpiSuccess6040">--%</strong>
+            <span class="kpi-sub muted-sub" id="kpiSuccess6040Sub">Glidepath: 90/10 &rarr; 50/50 &rarr; 30/70</span>
+          </div>
+        </div>
+
+        <!-- CHART 1: 4-SCENARIO COMPARISON -->
+        <div class="card chart-card">
+          <div class="card-header">
+            <div>
+              <h3>4-Strategy Retirement Income Comparison (In Today's Dollars)</h3>
+              <p class="card-desc" id="scenarioChartDesc">
+                Uses exact synchronized historical compounded returns (1871–2020). Target-Date Fund uses Vanguard's 90% stocks &rarr; 50% at retirement &rarr; 30% in late retirement glidepath.
+              </p>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="scenarioCanvas" width="820" height="310"></canvas>
+          </div>
+          <div class="table-wrap">
+            <table id="comparisonTable">
+              <thead>
+                <tr>
+                  <th>Strategy</th>
+                  <th>Nest Egg at Retirement</th>
+                  <th>Yearly Portfolio Income</th>
+                  <th>Yearly Social Security</th>
+                  <th>Total Yearly Income</th>
+                  <th>Income Replaced</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEFT SIDEBAR ROW 2: 3. REAL-WORLD ASSUMPTIONS (HORIZONTALLY ALIGNED WITH CHART 2) -->
+      <aside class="controls-panel card assumptions-card" id="assumptionsCard">
+        <h2>3. Real-World Assumptions</h2>
+
+        <label class="toggle-row" for="guardrailToggle">
+          <input type="checkbox" id="guardrailToggle" />
+          <span style="font-weight: 600;">Flexible Spending Trim in Retirement</span>
+        </label>
+
+        <div id="guardrailControls" class="guardrail-subpanel disabled-state">
+          <div class="control-header" style="margin-bottom: 0.25rem;">
+            <label for="guardrailTrim" style="font-size: 0.8rem; font-weight: 500;">Spending Trim Amount</label>
+            <span class="val" id="guardrailTrimVal" style="font-size: 0.82rem;">10.0%</span>
+          </div>
+          <input type="range" id="guardrailTrim" min="0" max="40" step="2.5" value="10" />
+
+          <div style="margin-top: 0.65rem;">
+            <div style="font-size: 0.78rem; font-weight: 600; color: var(--text); margin-bottom: 0.35rem;">
+              Trim Condition:
+            </div>
+            <div class="guardrail-mode-group" style="display: flex; flex-direction: column; gap: 0.35rem;">
+              <label class="guardrail-mode-option" style="display: flex; align-items: flex-start; gap: 0.45rem; font-size: 0.79rem; cursor: pointer; color: var(--text);">
+                <input type="radio" name="guardrailMode" value="bad_market" checked style="margin-top: 0.15rem; accent-color: var(--accent);" />
+                <div>
+                  <strong>Bad Market Years</strong>
+                  <div class="helper-text" style="font-size: 0.71rem; color: var(--muted); margin-top: 0.05rem; line-height: 1.35;">
+                    Trims spending during negative market return years only when portfolio is at or below starting retirement balance (protects your spending if your portfolio has already grown).
+                  </div>
+                </div>
+              </label>
+
+              <label class="guardrail-mode-option" style="display: flex; align-items: flex-start; gap: 0.45rem; font-size: 0.79rem; cursor: pointer; color: var(--text);">
+                <input type="radio" name="guardrailMode" value="underwater" style="margin-top: 0.15rem; accent-color: var(--accent);" />
+                <div>
+                  <strong>Underwater in Retirement</strong>
+                  <div class="helper-text" style="font-size: 0.71rem; color: var(--muted); margin-top: 0.05rem; line-height: 1.35;">
+                    Trims spending whenever portfolio balance is below starting retirement nest egg (e.g. $100k &rarr; $50k &rarr; $75k maintains trim until $100k+ is restored).
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-group" style="margin-top: 0.85rem;">
+          <div class="control-header">
+            <label for="retireHorizon">Years Spent in Retirement</label>
+            <span class="val" id="retireHorizonVal">30 yrs</span>
+          </div>
+          <input type="range" id="retireHorizon" min="20" max="45" step="5" value="30" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="numTrials">Historical Timelines Tested</label>
+            <span class="val" id="numTrialsVal">10,000</span>
+          </div>
+          <select id="numTrials" class="select-input">
+            <option value="5000">5,000 Timelines</option>
+            <option value="10000" selected>10,000 Timelines</option>
+            <option value="25000">25,000 Timelines (More Precise)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label>Historical Data Period</label>
+            <span class="val" id="historyPeriodVal">1871–2020</span>
+          </div>
+          <div class="date-range-inline">
+            <span class="date-inline-label">From</span>
+            <input type="number" id="startYearInput" class="date-number-input" min="1871" max="2015" step="1" value="1871" />
+            <span class="date-inline-label">To</span>
+            <input type="number" id="endYearInput" class="date-number-input" min="1876" max="2020" step="1" value="2020" />
+            <button type="button" id="resetDateBtn" class="date-reset-btn" title="Reset date range to 1871–2020">Reset</button>
+          </div>
+          <div class="date-hint">Changes apply when you click Re-Run below.</div>
+        </div>
+
+        <button id="rerunBtn" class="btn-primary">Re-Run Historical Stress Test</button>
+      </aside>
+
+      <!-- RIGHT CONTENT ROW 2: CHART 2 (SYNCHRONIZED 16-COUNTRY STRESS TEST) -->
+      <section class="card chart-card stress-test-card" id="stressTestCard">
+          <div class="card-header">
+            <div>
+              <h3>Synchronized 16-Country Stress Test: Your Portfolio vs. Target-Date Fund</h3>
+              <p class="card-desc" id="bootstrapChartDesc">
+                How this works: To build one lifetime, the simulator picks random 5-year chunks of real market history (1871–2020) and stitches them together back-to-back across your working and retirement years. Every 5-year chunk is applied to the U.S. and all 15 international countries at the exact same time so global crashes and inflation waves hit together—then we repeat that across 10,000 lifetimes and rank the outcomes from worst to best.
+              </p>
+            </div>
+            <div class="chart-header-actions">
+              <label class="scale-toggle">
+                <input type="checkbox" id="logScaleToggle" checked />
+                <span>Log Scale (Easier to Read)</span>
+              </label>
+              <button type="button" id="copyChartBtn" class="copy-chart-btn" title="Copy graph and 3 summary boxes to clipboard">
+                <span class="copy-btn-icon">📋</span>
+                <span class="copy-btn-text">Copy Summary</span>
+              </button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="bootstrapCanvas" width="820" height="320"></canvas>
+          </div>
+          <div class="legend-row-compare" id="bootstrapLegend">
+            <div class="legend-group">
+              <span class="legend-group-title">Best 10%<span class="desktop-only-paren"> (90th Percentile)</span></span>
+              <div class="legend-items">
+                <span><i class="dot p90"></i> Your Mix: <strong id="legP90">--</strong></span>
+                <span><i class="dot bench-p90"></i> TDF: <strong id="legBenchP90">--</strong></span>
+              </div>
+            </div>
+            <div class="legend-group">
+              <span class="legend-group-title">Typical / Median<span class="desktop-only-paren"> (50th)</span></span>
+              <div class="legend-items">
+                <span><i class="dot p50"></i> Your Mix: <strong id="legP50">--</strong></span>
+                <span><i class="dot bench-p50"></i> TDF: <strong id="legBenchP50">--</strong></span>
+              </div>
+            </div>
+            <div class="legend-group">
+              <span class="legend-group-title">Worst 10%<span class="desktop-only-paren"> (10th Percentile)</span></span>
+              <div class="legend-items">
+                <span><i class="dot p10"></i> Your Mix: <strong id="legP10">--</strong></span>
+                <span><i class="dot bench-p10"></i> TDF: <strong id="legBenchP10">--</strong></span>
+              </div>
+            </div>
+          </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== PAGE 2: 16-COUNTRY DATA ==================== -->
+  <div id="countriesView" class="view-section hidden">
+    <main class="container countries-container">
+      <div class="card countries-card">
+        <div class="card-header">
+          <div>
+            <h2>16 Developed Countries: Inflation-Adjusted Returns (1871–2020)</h2>
+            <p class="card-desc">
+              Every country below includes its own domestic <strong>Stocks</strong>, <strong>Government Bonds</strong>, and <strong>Treasury Bills (Cash)</strong> after subtracting inflation.
+            </p>
+          </div>
+          <div class="currency-toggle-group">
+            <button type="button" class="curr-btn active" data-mode="local">Local Real (Local Inflation)</button>
+            <button type="button" class="curr-btn" data-mode="usd">U.S. Investor Real (USD + U.S. Inflation)</button>
+          </div>
+        </div>
+
+        <div class="currency-callout">
+          <strong>Does currency make a big difference?</strong> Mostly no — over 100+ years, inflation and exchange rates tend to cancel out (the average gap across foreign markets is only ~0.4%/yr). The main exception is <strong>Japan</strong> (+2.69%/yr in USD) due to postwar currency adjustments and the yen's strong rise in the 1970s–1980s.
+        </div>
+
+        <div class="canvas-wrap" style="margin-top: 1rem;">
+          <canvas id="countriesCanvas" width="1180" height="390"></canvas>
+        </div>
+
+        <div class="legend-row" style="margin-bottom: 0.75rem;">
+          <span><i class="dot p50"></i> Stocks (Compounded Real Return/yr)</span>
+          <span><i class="dot bench"></i> Government Bonds (Compounded Real Return/yr)</span>
+          <span><i class="dot p90"></i> Dashed Line = 16-Country Stock Average</span>
+        </div>
+
+        <div class="table-wrap">
+          <table id="countriesTable" class="sortable-table">
+            <thead>
+              <tr>
+                <th data-sort="name">Country ↕</th>
+                <th data-sort="years">Data Span ↕</th>
+                <th data-sort="eq">Stocks (Real/yr) ↕</th>
+                <th data-sort="bd">Gov. Bonds (Real/yr) ↕</th>
+                <th data-sort="bl">Cash / Bills (Real) ↕</th>
+                <th data-sort="best">Best Stock Year ↕</th>
+                <th data-sort="worst">Worst Stock Year ↕</th>
+                <th data-sort="growth40">$10k Over 40 Yrs (Stocks) ↕</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== PAGE 3: U.S. VS. INTERNATIONAL ==================== -->
+  <div id="allocationView" class="view-section hidden">
+    <main class="container allocation-container">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>U.S. vs. International Allocation Analysis (1871–2020)</h2>
+            <p class="card-desc">
+              Testing every 5% split from 0% U.S. / 100% International to 100% U.S. / 0% International across 149 calendar-synchronized years.
+            </p>
+          </div>
+        </div>
+
+        <!-- LIFECYCLE STRESS-TEST WINNER SUMMARY (12 CARDS) -->
+        <div class="winner-summary-container">
+          <div class="winner-header">
+            <h3>Standard 75-Year Lifecycle Stress-Test: 100% Stocks vs. Vanguard Target-Date Fund vs. Status Quo</h3>
+            <p class="card-desc">
+              <strong>Benchmark Parameters:</strong> 40 working years contributing $6,000/yr ($500/mo) + 35 retirement years withdrawing 4.0%/yr of Nest Egg (inflation-adjusted) across 100,000 synchronized circular 5-year block historical timelines (1871–2020).
+            </p>
+          </div>
+
+          <!-- ROW 1: 100% STOCKS -->
+          <div class="winner-row-header">
+            <h4>Row 1: Best 100% Stock Allocations</h4>
+            <span class="winner-row-sub">Tested across all 21 U.S. vs. International equity splits (0% to 100% U.S.)</span>
+          </div>
+          <div class="winner-kpi-grid" id="winnerStockGrid">
+            <!-- Populated dynamically by js/allocationView.js -->
+          </div>
+
+          <!-- ROW 2: VANGUARD TDF GLIDEPATH -->
+          <div class="winner-row-header" style="margin-top: 1.5rem;">
+            <h4>Row 2: Best Vanguard Target-Date Fund Glidepaths (Stocks / Bonds / Bills)</h4>
+            <span class="winner-row-sub">Tested across all 21 U.S. vs. International splits using Vanguard's exact 90/10/0 &rarr; 50/50/0 &rarr; 30/53/17 glidepath</span>
+          </div>
+          <div class="winner-kpi-grid" id="winnerTdfGrid">
+            <!-- Populated dynamically by js/allocationView.js -->
+          </div>
+
+          <!-- ROW 3: CLASSIC TEXTBOOK BENCHMARKS -->
+          <div class="winner-row-header" style="margin-top: 1.5rem;">
+            <h4>Row 3: Classic Textbook Benchmarks Tested in Cederburg's Study (Median Outcomes)</h4>
+            <span class="winner-row-sub">Tested across 100,000 synchronized timelines: Domestic Stocks, Static 60/40, 100% Bonds, and 100% T-Bills</span>
+          </div>
+          <div class="winner-kpi-grid" id="winnerClassicGrid">
+            <!-- Populated dynamically by js/allocationView.js -->
+          </div>
+
+          <!-- FAIR-TEST DISCLAIMER & CORE INSIGHT (COLLAPSIBLE, OPEN BY DEFAULT) -->
+          <details class="methodology-details fair-test-disclaimer" open>
+            <summary>Methodology &amp; Fair-Test Assumptions: Why Target-Date Funds &amp; Fixed-Income Benchmarks Still Trail Global Stocks Despite Being Given Several Advantages</summary>
+            <div class="details-content">
+              <p style="margin: 0 0 0.65rem 0;">
+                Real-world Vanguard Target-Date Funds use a fixed <strong>60% U.S. / 40% International</strong> stock allocation alongside <strong>70% U.S. / 30% currency-hedged International</strong> bonds and short-term TIPS (90/10/0 &rarr; 50/50/0 &rarr; 30/53/17). To give fixed-income and balanced strategies every possible advantage across Rows 2 and 3, we modeled <strong>100% of all bonds and Treasury bills using U.S. fixed income</strong>—eliminating foreign wartime bond collapses and unhedged currency swings—and even allowed the Target-Date Fund in Row 2 to cherry-pick its highest-scoring U.S./International stock split in every category across 100,000 timelines.
+              </p>
+              <p style="margin: 0;">
+                Even with those structural advantages stacked in their favor, <strong>100% Global Stocks wins across every single metric</strong>—outperforming Target-Date Funds, 100% domestic stocks, and static 60/40 portfolios alike. Over a 35-year retirement, relentless inflation drag makes &ldquo;safe&rdquo; U.S. government bonds (<strong>55.3% survival</strong>) and Treasury bills (<strong>46.8% survival</strong>) the riskiest long-term choices of all.
+              </p>
+            </div>
+          </details>
+
+          <div class="winner-takeaway-banner">
+            <p style="margin: 0;">
+              <strong>Key Takeaway on Allocation:</strong> <strong>100% U.S.</strong> maximizes lucky boom upside, <strong>75/25 Global</strong> maximizes historical median wealth ($5.35M), and <strong>60% U.S. / 40% International</strong> maximizes downside protection and retirement survival (92.5%).
+            </p>
+          </div>
+        </div>
+
+        <!-- 21-ROW BREAKDOWN TABLE -->
+        <div style="margin-top: 1.5rem;">
+          <h3 style="font-size: 1.05rem; margin-bottom: 0.35rem;">Full 21-Allocation Historical Breakdown (1871–2020)</h3>
+          <p class="card-desc" style="margin-bottom: 0.75rem;">
+            Sorted from 0% U.S. (100% International) to 100% U.S. (0% International) in 5% increments. Colored badges highlight historical extremes.
+          </p>
+        </div>
+        <div class="table-wrap">
+          <table id="allocationTable" class="allocation-table">
+            <thead>
+              <tr>
+                <th>Portfolio Allocation</th>
+                <th>Simple Yearly Average</th>
+                <th>Annual Volatility (Risk)</th>
+                <th>True Compounded Real Return</th>
+                <th>40-Year Growth of $10,000</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- EDUCATIONAL CALLOUT CARDS -->
+      <div class="research-card-grid" style="margin-top: 1.5rem;">
+        <div class="research-card">
+          <h2>Why 100% Global Beats 100% U.S. (The Rebalancing Bonus)</h2>
+          <p>
+            Notice in the table above that <strong>100% U.S. has a higher simple yearly average (8.44%)</strong> than <strong>60% U.S. / 40% International (8.07%)</strong>, yet the 60/40 mix generated a <strong>higher true compounded return (6.88% vs. 6.82%)</strong> and grew $10,000 into <strong>$143,083 vs. $140,110</strong>.
+          </p>
+          <p>
+            How is that possible? <strong>Volatility Drag &amp; Annual Rebalancing</strong>:
+          </p>
+          <ul>
+            <li><strong>Volatility Drag:</strong> If a portfolio drops -50%, it requires a +100% gain just to break even. High volatility destroys compound returns. Adding international stocks reduced portfolio volatility from <strong>18.23% down to 15.62%</strong>.</li>
+            <li><strong>Rebalancing Bonus:</strong> Systematically rebalancing between U.S. and foreign markets forces you to sell whichever market had an extended run at high valuations and buy whichever was depressed at bargain prices.</li>
+          </ul>
+          <div class="highlight-banner">
+            <strong>Key Insight:</strong> Lower volatility means less wealth is burned recovering from severe drawdowns, allowing global diversification to compound faster over a lifetime.
+          </div>
+        </div>
+
+        <div class="research-card">
+          <h2>U.S. Survivorship Bias &amp; Looking Ahead</h2>
+          <p>
+            Over the 20th century, the United States was the single luckiest major stock market on Earth. It avoided wartime homeland devastation, government overthrow, hyperinflation, and market shutdowns that wiped out investors in Germany, Japan, France, and Russia.
+          </p>
+          <p>
+            Assuming the United States will repeat that unprecedented winning streak across the 21st century is the textbook definition of <strong>survivorship and hindsight bias</strong>.
+          </p>
+          <ul>
+            <li><strong>International Leadership Cycles:</strong> For long multi-year stretches—including the 1970s and 1980s, and 2002–2007—international equities substantially outperformed U.S. equities.</li>
+            <li><strong>Valuation Protection:</strong> When U.S. valuations (like the Shiller CAPE ratio) are historically elevated, owning foreign developed and emerging markets protects against domestic lost decades.</li>
+          </ul>
+          <div class="warning-banner">
+            <strong>Past Performance Does Not Predict Future Returns:</strong> Historical returns from 1871–2020 demonstrate the mathematical principles of diversification and volatility reduction, not a guarantee of future performance.
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== PAGE 4: RESEARCH & WHY IT MATTERS ==================== -->
+  <div id="researchView" class="view-section hidden">
+    <main class="container research-container">
+      <!-- HERO BANNER -->
+      <div class="card">
+        <h2>The Research Behind Lifecycle Investing</h2>
+        <p style="color: var(--muted); font-size: 0.95rem; margin-top: 0.25rem;">
+          Why mainstream Target-Date Funds lock millions of Americans into lower retirement wealth—and what 130+ years of global market data reveals.
+        </p>
+      </div>
+
+      <!-- 2-COLUMN RESEARCH BREAKDOWN -->
+      <div class="research-card-grid">
+        <!-- CARD 1: VANGUARD HOW AMERICA SAVES -->
+        <div class="research-card research-card-flex">
+          <div class="research-card-body">
+            <h2>1. Why Most Workers Are Defaulted Into TDFs</h2>
+            <p>
+              Ever since the 2006 Pension Protection Act authorized Qualified Default Investment Alternatives (QDIAs), employers have automatically enrolled workers into <strong>Target-Date Funds (TDFs)</strong> (stats from Vanguard's <em>How America Saves</em> paper):
+            </p>
+            <div class="card-stat-grid-2x3">
+              <div class="card-stat-box">
+                <div class="stat-num">98%</div>
+                <div class="stat-label">of 401(k) plans with default enrollment default employees straight into a Target-Date Fund</div>
+              </div>
+              <div class="card-stat-box">
+                <div class="stat-num highlight">~60%</div>
+                <div class="stat-label">of all 401(k) workers hold 100% of their retirement savings in a single Target-Date Fund</div>
+              </div>
+              <div class="card-stat-box">
+                <div class="stat-num danger">64%</div>
+                <div class="stat-label">of all new 401(k) contribution dollars flow directly into Target-Date Funds every paycheck</div>
+              </div>
+              <div class="card-stat-box">
+                <div class="stat-num warning">80%+</div>
+                <div class="stat-label">of workers under age 35 have 100% of their 401(k) in a Target-Date Fund without actively choosing it</div>
+              </div>
+              <div class="card-stat-box">
+                <div class="stat-num lime">80%+</div>
+                <div class="stat-label">of all participants hold at least some Target-Date Fund shares in their account</div>
+              </div>
+              <div class="card-stat-box">
+                <div class="stat-num purple">51%+</div>
+                <div class="stat-label">of all TDF assets are held by Vanguard (~37%) and Fidelity (~14%), locking millions into the ~90/10 &rarr; 50/50 &rarr; 30/70 glidepath</div>
+              </div>
+            </div>
+          </div>
+          <div class="warning-banner" style="margin-top: 1rem;">
+            <strong>The Default Trap:</strong> Because TDFs are labeled "conservative" and "hands-off," tens of millions of workers assume they are receiving optimal investment advice, unaware of the massive opportunity cost imposed by heavy bond allocations.
+          </div>
+        </div>
+
+        <!-- CARD 2: SCOTT CEDERBURG RESEARCH -->
+        <div class="research-card research-card-flex">
+          <div class="research-card-body card-2-body">
+            <h2>2. What Scott Cederburg’s Research Found</h2>
+            <p>
+              In their landmark paper <em>Beyond the Status Quo: A Critical Assessment of Lifecycle Investment Strategies</em>, financial economists Scott Cederburg (PHD professor at Univ. of Arizona) analyzed 130+ years of asset returns across <strong>39 developed countries (1890–2023)</strong>.
+            </p>
+            <p>
+              By looking across 39 countries, their study avoided the <em>"American Exceptionalism"</em> survivorship bias that plagues traditional U.S.-only models:
+            </p>
+            <ul>
+              <li><strong>100% Global Stocks Beat TDFs on Every Metric:</strong> A constant, globally diversified equity portfolio generated higher wealth at retirement, higher annual retirement income, and <em>lower</em> lifetime ruin rates than age-based bond glidepaths.</li>
+              <li><strong>The "TDF Savings Penalty" (~61%–63%):</strong> To achieve the exact same retirement spending power as a 100% global stock investor, a Target-Date Fund saver must save <strong>61% to 63% more of every paycheck</strong> (e.g., saving ~16.1% instead of 10.0%).</li>
+              <li><strong>Why Bonds Hurt in Late Retirement:</strong> Between ages 65 and 85, your portfolio is at its lifetime dollar peak. Shifting 50%–70% into bonds at that exact moment starves compounding when it matters most. Over 100+ years of international data, government bonds generated only ~0.5%–1.4%/yr after inflation—leaving retirees heavily exposed to decades of inflation risk.</li>
+            </ul>
+          </div>
+          <div class="highlight-banner" style="margin-top: 1rem;">
+            <strong>The Core Finding:</strong> Over a full 40-year career and 30-year retirement, human capital acts like a bond early in life, and Social Security acts like an inflation-indexed bond in retirement. Adding domestic government bonds on top simply sacrifices compounding power.
+          </div>
+        </div>
+      </div>
+
+      <!-- FULL-WIDTH SAVINGS RATE PENALTY COMPARISON TABLE -->
+      <div class="card research-card penalty-card">
+        <h2>3. The "Opportunity Cost Tax": Savings Rate Needed to Match 10% Global Stocks</h2>
+        <p>
+          Target-Date Funds and fixed-income strategies are often marketed as "prudent" and "safe." But over a 40-year career, the compound return drag forces investors to sacrifice a much larger percentage of every paycheck just to end up with the exact same retirement wealth:
+        </p>
+        <div class="table-wrap no-slider">
+          <table class="allocation-table penalty-table">
+            <thead>
+              <tr>
+                <th style="text-align: left;">Portfolio Strategy</th>
+                <th style="text-align: center;">Our 16-Country Data</th>
+                <th style="text-align: center;">Cederburg (39 Countries)</th>
+                <th style="text-align: center;">Paycheck Penalty vs. 10% Global</th>
+                <th style="text-align: left;">Takeaway &amp; Real-World Impact</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="text-align: left;"><strong>100% Global Stocks<br>+ -10% Trim</strong> <span class="sublabel">(Flexible Spending)</span></td>
+                <td style="text-align: center;"><span class="badge-pill best">~9.0% &ndash; 9.1%</span></td>
+                <td style="text-align: center;"><em>Not modeled (rigid rule)</em></td>
+                <td style="text-align: center;"><span class="pos pos-bonus">-9% to -10% (savings bonus)</span></td>
+                <td style="text-align: left;">Staying <strong>100% global stocks (60/40)</strong> and pausing <strong>10% of discretionary spending</strong> whenever your portfolio sits below its starting Age 65 balance boosts survival to <strong>94.41%</strong> at a 10% savings rate&mdash;or lets you save <strong>~9%&ndash;10% less</strong> of every paycheck for the exact same safety floor without holding bonds.</td>
+              </tr>
+              <tr>
+                <td style="text-align: left;"><strong>Dynamic<br>Retirement Tent</strong> <span class="sublabel">(Temporary Buffer)</span></td>
+                <td style="text-align: center;"><span class="badge-pill best">9.8% &ndash; 9.9%</span></td>
+                <td style="text-align: center;"><span class="badge-pill best">9.93%</span></td>
+                <td style="text-align: center;"><span class="pos pos-bonus">-0.7% to -2% (tiny bonus)</span></td>
+                <td style="text-align: left;">Stays <strong>100% stocks during your career</strong>, then adds a brief cushion at Age 65 before returning to 100% stocks in your early 70s. <strong>Our 200k-trial optimum</strong> uses 65/35 stocks + <strong>22% U.S. 10Y bonds</strong> dropping <strong>-3%/yr over 8 years</strong> (22% &rarr; 0% at Age 73; +0.63% survival, +30% worst-10% cushion), while <strong>Cederburg&rsquo;s 39-country optimum</strong> uses <strong>27% T-bills</strong> decaying exponentially to 0% over <strong>5 years</strong> (Age 70)&mdash;saving just $0.70&ndash;$2 per $100 saved and proving permanent bonds aren&rsquo;t needed.</td>
+              </tr>
+              <tr>
+                <td style="text-align: left;"><strong>100% Global<br>Stocks</strong></td>
+                <td style="text-align: center;"><span class="badge-pill best">10.0%</span></td>
+                <td style="text-align: center;"><span class="badge-pill best">10.0%</span></td>
+                <td style="text-align: center;"><em>Baseline (0%)</em></td>
+                <td style="text-align: left;">Lowest fixed-weight lifetime savings burden; captures ~99% of dynamic-tent safety with zero glidepath complexity (our data: 60/40; Cederburg: 33/67).</td>
+              </tr>
+              <tr>
+                <td style="text-align: left;"><strong>100% Domestic<br>/ U.S. Stocks</strong></td>
+                <td style="text-align: center;">10.2%</td>
+                <td style="text-align: center;">12.5% – 13.0%</td>
+                <td style="text-align: center;"><span class="neg">+2% to +25%</span></td>
+                <td style="text-align: left;">U.S. was exceptionally lucky; international single-country investors needed higher savings.</td>
+              </tr>
+              <tr>
+                <td style="text-align: left;"><strong>Vanguard<br>Target-Date Fund</strong></td>
+                <td style="text-align: center;">14.8% – 15.5%</td>
+                <td style="text-align: center;">16.1%</td>
+                <td style="text-align: center;"><span class="neg">+48% to +61%</span></td>
+                <td style="text-align: left;"><strong>Must save ~50% to 60% more</strong> of every paycheck to offset early &amp; late bond drag.</td>
+              </tr>
+              <tr>
+                <td style="text-align: left;"><strong>Classic 60/40<br>(Stocks / Bonds)</strong></td>
+                <td style="text-align: center;">14.9% – 15.2%</td>
+                <td style="text-align: center;">16.8% – 17.5%</td>
+                <td style="text-align: center;"><span class="neg">+50% to +75%</span></td>
+                <td style="text-align: left;">Holding 40% bonds right from age 25 permanently slows down career compounding.</td>
+              </tr>
+              <tr>
+                <td style="text-align: left;"><strong>100% Government<br>Bonds</strong></td>
+                <td style="text-align: center;">31.5% – 33.0%</td>
+                <td style="text-align: center;">35.0% – 38.0%+</td>
+                <td style="text-align: center;"><span class="neg">+215% to +280%</span></td>
+                <td style="text-align: left;">Must save <strong>over 3x as much</strong>; almost all wealth must come directly from your paycheck.</td>
+              </tr>
+              <tr>
+                <td style="text-align: left;"><strong>100% Treasury<br>Bills / Cash</strong></td>
+                <td style="text-align: center;">35.0% – 37.0%</td>
+                <td style="text-align: center;">40.0%+</td>
+                <td style="text-align: center;"><span class="neg">+250% to +300%</span></td>
+                <td style="text-align: left;">Must save <strong>nearly 4x as much</strong>; purchasing power is continually eroded by inflation.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="highlight-banner" style="margin-top: 0.85rem;">
+          Our model uses the U.S. as home country with U.S. Treasuries, whereas Cederburg averaged across all 39 countries where sovereign bonds faced lower real returns and severe inflation shocks. Because the U.S. market has historically been the top-performing major economy, our required savings rates skew slightly lower.
+        </div>
+      </div>
+
+      <!-- CARD 4: DATA SOURCE & METHODOLOGY DISCLAIMER -->
+      <div class="card research-card">
+        <h2>4. Data Source &amp; Academic Methodology: 16 Countries (JST R6) vs. 39 Countries (Cederburg)</h2>
+        <p>
+          Why does this simulator use <strong>16 countries (1871–2020)</strong> instead of the <strong>39 countries (1890–2023)</strong> in Scott Cederburg’s paper?
+        </p>
+        <p>
+          Scott Cederburg constructed their dataset using proprietary commercial databases (primarily <em>Global Financial Data</em> and <em>Morningstar Direct</em>). These commercial providers charge institutional subscription fees and legally prohibit public redistribution or embedding of their raw time-series data in open web applications.
+        </p>
+        <p>
+          To keep this simulator 100% open, zero-dependency, and verifiable, we use the world's premier open-access academic benchmark: the <strong>Jordà-Schularick-Taylor (JST) Macrohistory Database (Release 6, 1871–2020)</strong> published by the Federal Reserve Bank of San Francisco, the University of California Davis, and the University of Bonn.
+        </p>
+        <ul>
+          <li><strong>Same Rigorous Methodology:</strong> We implement the exact synchronized multi-year block-bootstrap approach described in Cederburg's research—locking calendar years across countries so global crashes (1929, 1973, 2008) and high inflation periods hit U.S. and foreign markets together.</li>
+          <li><strong>Identical Economic Conclusions:</strong> Even within this independent 16-country, 149-year dataset, the mathematical conclusion is identical: a 100% globally diversified equity strategy delivers higher wealth, higher retirement income, and lower ruin probabilities than Target-Date Fund glidepaths that shift heavily into low-yielding domestic government bonds.</li>
+        </ul>
+        <div class="warning-banner">
+          <strong>Academic &amp; Educational Purpose:</strong> This simulator is designed to illustrate long-term mathematical and economic principles of lifecycle diversification, sequence-of-returns risk, and volatility drag reduction. It is not personalized financial or investment advice.
+        </div>
+      </div>
+
+      <!-- KEY RESEARCH PAPERS, VIDEO & PRIMARY DATA SOURCES (BOTTOM SECTION) -->
+      <section class="research-resources-section">
+        <div class="research-section-header">
+          <h3>Key Research Papers, Video &amp; Primary Data Sources</h3>
+          <p class="section-sub">Further reading, peer-reviewed empirical studies, and the open-access historical dataset powering this simulator.</p>
+        </div>
+
+        <div class="research-resources-grid">
+          <!-- 1. BEN FELIX VIDEO -->
+          <div class="resource-card card-video">
+            <div>
+              <div class="resource-card-badge"><span class="badge-tag red">Featured Video</span></div>
+              <h4>Ben Felix — &ldquo;The Most Controversial Paper in Finance&rdquo;</h4>
+              <p class="resource-desc">
+                Accessible visual walkthrough breaking down why Cederburg's block-bootstrap findings challenge Target-Date Funds and conventional bond glidepaths.
+              </p>
+            </div>
+            <a href="https://www.youtube.com/watch?v=-nPon8Ad_Ug&t=183s" target="_blank" rel="noopener noreferrer" class="research-btn btn-youtube">
+              Watch on YouTube &rarr;
+            </a>
+          </div>
+
+          <!-- 2. ANARKULOVA, CEDERBURG, & O'DOHERTY (2025) -->
+          <div class="resource-card card-paper">
+            <div>
+              <div class="resource-card-badge"><span class="badge-tag purple">Core Paper (ICPM 2025)</span></div>
+              <h4>Anarkulova, Cederburg, &amp; O'Doherty (2025) — <em>Beyond the Status Quo: A Critical Assessment of Lifecycle Investment Advice</em></h4>
+              <p class="resource-desc">
+                The full empirical study demonstrating that an all-equity global portfolio outperforms Target-Date Funds, static 60/40 mixes, bonds, and T-bills across multi-decade lifecycles.
+              </p>
+            </div>
+            <a href="https://www.icpmnetwork.com/wp-content/uploads/2025/09/1.Beyond-the-Status-Quo-A-Critical-Assessment-of-Lifecycle-Investment-Advice.pdf" target="_blank" rel="noopener noreferrer" class="research-btn btn-pdf">
+              Read Full Paper (PDF) &rarr;
+            </a>
+          </div>
+
+          <!-- 3. CLIFF ASNESS -->
+          <div class="resource-card card-institutional">
+            <div>
+              <div class="resource-card-badge"><span class="badge-tag indigo">Institutional Perspective</span></div>
+              <h4>Cliff Asness (AQR Capital Management) — <em>&ldquo;Why Not 100% Equities&rdquo;</em></h4>
+              <p class="resource-desc">
+                The classic institutional counterperspective—arguing that a diversified balanced portfolio with leverage can match equity returns with higher Sharpe ratios for investors with borrowing access.
+              </p>
+            </div>
+            <a href="https://www.aqr.com/Insights/Perspectives/Why-Not-100-Equities" target="_blank" rel="noopener noreferrer" class="research-btn btn-secondary">
+              Read AQR Perspective &rarr;
+            </a>
+          </div>
+
+          <!-- 4. JORDA-SCHULARICK-TAYLOR MACROHISTORY DATABASE -->
+          <div class="resource-card card-data">
+            <div>
+              <div class="resource-card-badge"><span class="badge-tag green">Open-Access Data</span></div>
+              <h4>Jord&agrave;-Schularick-Taylor Macrohistory Database (Release 6)</h4>
+              <p class="resource-desc">
+                The premier open-access macroeconomic dataset tracking 149 years (1871–2020) of total returns across 16 major economies, powering this simulator's synchronized block-bootstrap models.
+              </p>
+            </div>
+            <a href="https://www.macrohistory.net/data/" target="_blank" rel="noopener noreferrer" class="research-btn btn-secondary">
+              Explore Macrohistory.net &rarr;
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== PAGE 5: KEY TAKEAWAYS ==================== -->
+  <div id="takeawaysView" class="view-section hidden">
+    <main class="container takeaways-container">
+      <!-- HERO BANNER -->
+      <div class="card">
+        <h2>Key Takeaways &amp; Real-World Investor Guide</h2>
+        <p style="color: var(--muted); font-size: 0.95rem; margin-top: 0.25rem;">
+          What 149 years of multi-country market history reveals about lifetime compounding, psychological risk, and practical execution.
+        </p>
+      </div>
+
+      <!-- 1. HISTORICAL LIMITATIONS & FUTURE UNCERTAINTY -->
+      <div class="card research-card">
+        <div class="takeaway-badge-row">
+          <span class="badge-tag indigo">Empirical Perspective &amp; Humility</span>
+        </div>
+        <h2>1. Historical Data vs. An Unwritten Future</h2>
+        <p>
+          The findings, survival estimates, and growth trajectories in this simulator are powered by <strong>149 synchronized years of historical returns across 16 developed nations (1871–2020)</strong> from the Jordà-Schularick-Taylor Macrohistory Database, and align with broader findings from Scott Cederburg’s <strong>39-country research (1890–2023)</strong>.
+        </p>
+        <p>
+          While 149 years provides an extensive multi-cycle laboratory—spanning two world wars, the Great Depression, 1970s stagflation, the 2008 financial crisis, and global pandemics—<strong>past market history cannot guarantee how the future will unfold</strong>:
+        </p>
+        <ul>
+          <li><strong>History provides probabilities, not certainties:</strong> Future economic environments may involve demographic shifts, sovereign debt burdens, technological disruption, or resource pressures that differ from the past 149 years.</li>
+          <li><strong>A guide for decision-making:</strong> We use long-term data not to predict exact future returns, but to stress-test assumptions, expose structural risks (like inflation drag), and avoid unexamined default choices.</li>
+        </ul>
+        <div class="warning-banner" style="margin-top: 0.85rem;">
+          <strong>Practical Recommendation:</strong> Treat historical simulations as stress tests rather than guarantees. Building flexibility into your savings and spending plans is one of the strongest defenses against future uncertainty.
+        </div>
+      </div>
+
+      <!-- 2. THE TARGET-DATE FUND ILLUSION & INFLATION RISK -->
+      <div class="card research-card">
+        <div class="takeaway-badge-row">
+          <span class="badge-tag red">Understanding Fixed Income</span>
+        </div>
+        <h2>2. Target-Date Funds: Lower Day-to-Day Volatility vs. Long-Term Inflation Risk</h2>
+        <p>
+          Our historical simulations suggest that traditional <strong>Target-Date Funds may be suboptimal for long-term investors</strong> who can tolerate normal market swings:
+        </p>
+        <ul>
+          <li><strong>The Perception of Safety:</strong> Shifting 50%–70% into bonds feels reassuring on paper because daily account balances fluctuate less during stock market pullbacks.</li>
+          <li><strong>Bonds Carry Their Own Risks:</strong> Government bonds are not risk-free. Over 30-to-40-year retirements, global historical real returns after inflation have been modest (~0.5%–1.4%/yr). While bond prices swing less in the short run, sustained inflation steadily erodes purchasing power over multi-decade horizons.</li>
+          <li><strong>The Savings Trade-Off:</strong> Rotating heavily into bonds right when a portfolio reaches its lifetime peak slows compounding. In long-term historical models, funding the same inflation-adjusted retirement spending typically required saving roughly 50% to 60% more per paycheck compared to a diversified equity portfolio.</li>
+        </ul>
+        <div class="highlight-banner" style="margin-top: 0.85rem;">
+          <strong>Key Observation:</strong> Smoothing out short-term volatility with heavy bond allocations comes at a steep cost: lower expected real growth and a much higher required lifetime savings rate.
+        </div>
+      </div>
+
+      <!-- 3. THE RISKS OF 100% EQUITIES & CONSIDERING A 10%-30% BUFFER -->
+      <div class="card research-card">
+        <div class="takeaway-badge-row">
+          <span class="badge-tag warning">Risk &amp; Trade-offs</span>
+        </div>
+        <h2>3. The Risks of 100% Equities &amp; Considering a 10%–30% Buffer</h2>
+        <p>
+          Holding 100% stocks carries real trade-offs that every investor should weigh carefully:
+        </p>
+        <ul>
+          <li><strong>Sequence-of-Returns Risk:</strong> An all-equity portfolio is most vulnerable around the retirement transition (ages 60–70). A sharp downturn right as withdrawals begin can force you to sell depressed shares to cover living expenses, permanently impairing recovery.</li>
+          <li><strong>Considering a 10%–30% Buffer:</strong> Even though pure historical simulations favored 100% stocks paired with flexible spending, <strong>allocating a modest 10% to 30% to intermediate (10-year or shorter) bonds or cash equivalents near retirement is a practical middle ground</strong>. That buffer provides immediate spending liquidity so you aren't forced to sell stocks during a downturn.</li>
+          <li><strong>The Pitfall of Oversized Bond Allocations:</strong> While a 10%–30% buffer can be helpful, holding a massive bond allocation (50%–70%) can paradoxically increase long-term retirement risk, as low fixed-income yields struggle to outpace multi-decade inflation.</li>
+          <li><strong>Early-Career Opportunity Cost:</strong> Decades from retirement, heavy bond allocations sacrifice business earnings growth. Historically over 30-to-40-year spans, <strong>even the worst-case outcomes for globally diversified stocks beat the worst-case outcomes for bonds</strong> after inflation.</li>
+        </ul>
+        <div class="highlight-banner" style="margin-top: 0.85rem;">
+          <strong>Balanced Takeaway:</strong> Equities are the primary engine for building long-term wealth. Adding a modest 10%–30% short-to-intermediate fixed-income buffer near retirement can provide practical cash-flow comfort—just avoid oversized bond allocations that introduce purchasing-power risk.
+        </div>
+      </div>
+
+      <!-- 4. GLOBAL DIVERSIFICATION -->
+      <div class="card research-card">
+        <div class="takeaway-badge-row">
+          <span class="badge-tag green">Diversification &amp; Volatility</span>
+        </div>
+        <h2>4. The Case for Global Diversification (50%–80% U.S. Stocks)</h2>
+        <p>
+          For equity-focused investors, pairing U.S. and international stocks mitigates single-country risk without sacrificing long-term growth:
+        </p>
+        <ul>
+          <li><strong>The 50%–80% U.S. Sweet Spot:</strong> Across our 21-allocation historical matrix, portfolios holding between 50% and 80% U.S. stocks (paired with 20%–50% international stocks) consistently strike the strongest balance of long-term real growth, lower volatility, and retirement survival—avoiding both single-country concentration and excessive home-country bias.</li>
+          <li><strong>Mitigating Single-Country Stagnation:</strong> Even dominant economies can endure multi-decade slumps. Japan’s Nikkei 225 took 34 years (1989 to 2024) to reclaim its prior peak, and the U.K. suffered severe 1970s stagflation with inflation topping 25%.</li>
+          <li><strong>Lower Volatility with Comparable Growth:</strong> Across our 149-year synchronized dataset (1871–2020), <strong>100% U.S. stocks had an annual volatility of 18.23%</strong> (6.82%/yr geometric real return). A <strong>60% U.S. / 40% International mix cut annual volatility down to 15.62%</strong> while delivering virtually identical compounded real growth (<strong>6.88%/yr</strong>).</li>
+          <li><strong>Complementary Market Cycles:</strong> U.S. and international markets regularly trade leadership across decades. Holding both lets you capture global growth without guessing which region will outperform next.</li>
+        </ul>
+      </div>
+
+      <!-- 5. FLEXIBLE SPENDING & THE BELT-AND-SUSPENDERS STRATEGY -->
+      <div class="card research-card">
+        <div class="takeaway-badge-row">
+          <span class="badge-tag purple">Pragmatic Strategy</span>
+        </div>
+        <h2>5. Flexible Spending Trims &amp; The "Belt-and-Suspenders" Approach</h2>
+        <p>
+          Our 10,000-lifetime stress tests show that adjusting withdrawals during market slumps is one of the strongest defenses against sequence risk:
+        </p>
+        <ul>
+          <li><strong>The Impact of a Modest Spending Trim:</strong> Temporarily trimming discretionary spending by roughly 10% (such as pausing major travel or big-ticket purchases) during down market years—or whenever your balance dips below its starting retirement value—boosted 35-year portfolio survival from <strong>91.7% to 94.4%</strong> in our 100% equity model.</li>
+          <li><strong>Combining Flexibility with a Buffer:</strong> While dynamic spending alone reduces the mathematical need for bonds in historical backtests, pairing flexible spending with a modest bond or cash buffer creates a resilient, multi-layered defense against an uncertain future.</li>
+        </ul>
+        <div class="success-banner" style="margin-top: 0.85rem;">
+          <strong>Practical Insight:</strong> A modest bond or cash cushion absorbs immediate year-to-year cash needs, while temporary spending trims protect your principal during prolonged bear markets.
+        </div>
+      </div>
+
+      <!-- 6. INVISIBLE BONDS: HUMAN CAPITAL & SOCIAL SECURITY -->
+      <div class="card research-card">
+        <div class="takeaway-badge-row">
+          <span class="badge-tag blue">Holistic Balance Sheet</span>
+        </div>
+        <h2>6. Recognizing "Invisible Bonds": Human Capital &amp; Social Security</h2>
+        <p>
+          Asset allocation makes more sense when you look beyond brokerage statements to your entire lifetime balance sheet:
+        </p>
+        <ul>
+          <li><strong>Working Years (Human Capital):</strong> Your ongoing earning power acts like an inflation-linked bond—paying a steady stream of income that tends to rise with wages and inflation. For early- and mid-career savers, human capital is usually their largest asset.</li>
+          <li><strong>Retirement Years (Social Security):</strong> Social Security provides a government-backed, inflation-adjusted paycheck for life. For many households, it covers 30% to 50% of essential living costs, functioning as a built-in fixed-income foundation.</li>
+          <li><strong>Evaluating Total Allocation:</strong> When guaranteed income already covers a large share of baseline expenses, locking another 50%–70% of your portfolio into bonds leaves your total lifetime wealth overly concentrated in low-yielding fixed income.</li>
+        </ul>
+      </div>
+
+      <!-- 7. BEHAVIORAL REALITY: MATH VS. SLEEP-AT-NIGHT FACTOR -->
+      <div class="card research-card">
+        <div class="takeaway-badge-row">
+          <span class="badge-tag teal">Psychological Reality</span>
+        </div>
+        <h2>7. Behavioral Reality: Spreadsheet Math vs. The Sleep-at-Night Factor</h2>
+        <p>
+          Simulations model historical math, but real-world investing is lived by human beings:
+        </p>
+        <ul>
+          <li><strong>The Cost of Panic Selling:</strong> Every mathematical advantage of an equity-heavy portfolio vanishes the moment an investor capitulates and sells at the bottom of a bear market.</li>
+          <li><strong>The Value of Psychological Comfort:</strong> If keeping a modest fixed-income buffer or 1 to 3 years of living expenses in cash or short-term Treasury bills gives you the confidence to stay invested through scary headlines, that buffer is doing its job.</li>
+          <li><strong>Sustainable Planning:</strong> The best portfolio isn't the one with the highest theoretical return on a spreadsheet—it's the one you can stick with through every market cycle.</li>
+        </ul>
+      </div>
+
+      <!-- 8. SIMPLE WAYS TO BUY GLOBAL STOCKS (VTI + VXUS vs. VT) -->
+      <div class="card research-card">
+        <div class="takeaway-badge-row">
+          <span class="badge-tag green">Implementation Options</span>
+        </div>
+        <h2>8. Practical Ways to Implement Global Equities (VTI + VXUS vs. VT)</h2>
+        <p>
+          Low-cost index ETFs make it straightforward to build a globally diversified equity core:
+        </p>
+        <div class="fund-choice-grid">
+          <div class="fund-card">
+            <h4>Two-Fund Custom Mix (VTI + VXUS)</h4>
+            <span class="fund-badge">Lowest Cost (~0.034%–0.04% blended)</span>
+            <p>
+              Pair <strong>Vanguard Total Stock Market ETF (VTI, 0.03% expense ratio)</strong> with <strong>Vanguard Total International Stock ETF (VXUS, 0.05% expense ratio)</strong>:
+            </p>
+            <ul>
+              <li><strong>Custom Allocation:</strong> Dial in your exact target inside the 50%–80% U.S. sweet spot (such as 60% VTI / 40% VXUS or 70% VTI / 30% VXUS).</li>
+              <li><strong>Foreign Tax Credit:</strong> In a taxable brokerage account, holding VXUS separately lets you claim the IRS Foreign Tax Credit for foreign taxes withheld.</li>
+              <li><strong>Cost Efficiency:</strong> Ultra-low fees keep more of your returns compounding over decades.</li>
+            </ul>
+          </div>
+          <div class="fund-card">
+            <h4>One-Fund Set-and-Forget (VT)</h4>
+            <span class="fund-badge">Maximum Simplicity (0.06% fee)</span>
+            <p>
+              Hold <strong>Vanguard Total World Stock ETF (VT, 0.06% expense ratio)</strong>, which owns thousands of U.S. and international companies in a single ticker:
+            </p>
+            <ul>
+              <li><strong>Automatic Market-Cap Weighting:</strong> Naturally holds ~62% U.S. / ~38% International—right inside the 50%–80% U.S. sweet spot—with zero manual rebalancing.</li>
+              <li><strong>Convenience:</strong> Lets you automate contributions into a single fund throughout your career.</li>
+              <li><strong>Minimal Fee Difference:</strong> Costs roughly 0.02% more (~$2 per $10,000 invested) in exchange for hands-off simplicity.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
